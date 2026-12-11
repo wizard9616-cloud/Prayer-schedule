@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>নামাজের সময়</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<style>
+:root {
+  --bg: #05241e;
+  --ink: #e8f4f0;
+  --mute: #b3cfc7;
+  --accent: #4ad1b8;
+  --on: #fff;
+  --now: #e9b93c;
+  --nowink: #241b00;
+  --glass: rgba(16, 42, 36, .58);
+  --glass-hi: rgba(38, 85, 74, .72);
+  --border: rgba(255, 255, 255, .25);
+  --sh: 0 8px 22px rgba(0, 0, 0, .4), inset 0 1px 1px rgba(255, 255, 255, .15);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Kalpurush, "কালপুরুষ", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  line-height: 1.45;
+  min-height: 100dvh;
+}
+.bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: #0a241e;
+  pointer-events: none;
+}
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(5, 36, 30, .35), rgba(5, 36, 30, .58));
+}
+main {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 18px 18px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.gear-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--sh);
+}
+.frosted {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+.dates-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+.hijri-pill {
+  padding: 6px 20px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+.greg-pill {
+  padding: 5px 18px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--mute);
+  text-align: center;
+}
+.next-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 2px auto;
+  width: 100%;
+}
+.next-top {
+  width: fit-content;
+  min-width: 168px;
+  padding: 9px 24px 11px;
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  background: radial-gradient(circle at 40% 20%, var(--glass-hi), var(--glass) 75%);
+  border-bottom: 0;
+}
+.next-top small { font-size: 14px; font-weight: 600; color: var(--mute); }
+.next-top .name { font-size: 22px; font-weight: 700; color: var(--accent); }
+.count-box {
+  width: fit-content;
+  min-width: 248px;
+  max-width: 100%;
+  padding: 10px 30px 12px;
+  border-radius: 18px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 25%, var(--glass-hi), var(--glass) 75%);
+}
+.count {
+  font-size: clamp(30px, 8.5vw, 40px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--now);
+}
+.alert {
+  display: none;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: rgba(242, 193, 78, .9);
+  color: var(--nowink);
+  border: 1px solid rgba(255, 255, 255, .65);
+  box-shadow: var(--sh);
+  text-align: center;
+}
+.alert.show { display: block; }
+.alert p { margin: 0 0 10px; font-weight: 700; font-size: 17px; }
+.alert button {
+  background: var(--nowink);
+  color: var(--now);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 700;
+  width: 100%;
+  cursor: pointer;
+}
+.board { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.arrow {
+  flex: 1;
+  min-width: 28px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: .85;
+  user-select: none;
+}
+.pill-name, .pill-time { border-radius: 999px; font-variant-numeric: tabular-nums; width: fit-content; }
+.pill-name { padding: 8px 22px; font-size: 17.5px; font-weight: 600; color: var(--ink); }
+.pill-time { padding: 8px 20px; font-size: 16.5px; font-weight: 600; color: var(--ink); }
+.slot.sun .pill-name { padding: 6px 18px; font-size: 14.5px; font-weight: 500; color: var(--mute); }
+.slot.sun .pill-time { padding: 6px 16px; font-size: 14px; font-weight: 500; color: var(--mute); }
+.slot.sun .arrow { font-size: 16px; color: var(--mute); }
+.slot.cur .pill-name, .slot.cur .pill-time {
+  background: linear-gradient(155deg, rgba(255, 232, 155, .92), rgba(233, 185, 60, .86));
+  color: var(--nowink);
+  font-weight: 700;
+  border-color: rgba(255, 255, 255, .8);
+}
+.slot.cur .arrow { color: var(--now); }
+.loc-card { width: 100%; padding: 12px 16px; border-radius: 22px; display: flex; align-items: center; gap: 12px; }
+.loc-btn {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+.loc-text { margin: 0; font-size: 14.5px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, .65);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  padding: 20px;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 28px;
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--glass-hi);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
+.close-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+}
+.field-label { display: block; font-size: 14.5px; font-weight: 600; color: var(--mute); margin-bottom: 8px; }
+select.method-sel {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 14px;
+  outline: none;
+}
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toggle-meta { flex: 1; }
+.toggle-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+.toggle-desc { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  transition: .25s;
+  border-radius: 999px;
+}
+.slider::before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  transition: .25s;
+  border-radius: 50%;
+}
+.switch input:checked + .slider { background: var(--accent); }
+.switch input:checked + .slider::before { transform: translateX(22px); }
+.adj-grid { display: grid; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.adj-row { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 14.5px; gap: 8px; }
+.adj-row div { display: flex; align-items: center; gap: 8px; }
+.adj-row button {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+.adj-row output { min-width: 66px; text-align: center; font-weight: 700; }
+button.action-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--nowink);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+button.secondary-btn {
+  width: 100%;
+  padding: 11px 16px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--glass);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.note { margin: 0; font-size: 12.5px; color: var(--mute); }
+</style>
+</head>
+<body>
+<canvas class="bg" id="bgCanvas" aria-hidden="true"></canvas>
+
+<main>
+  <div class="top-bar">
+    <button class="gear-btn frosted" id="openSettingsBtn" type="button" aria-label="সেটিংস">⚙️</button>
+  </div>
+
+  <div class="dates-wrap" id="dates"></div>
+
+  <div class="next-stack">
+    <div class="next-top frosted">
+      <small>পরের ওয়াক্ত</small>
+      <div class="name" id="nextName">…</div>
+    </div>
+    <div class="count-box frosted">
+      <div class="count" id="count">০০:০০:০০</div>
+    </div>
+  </div>
+
+  <div class="alert" id="alert" role="alert">
+    <p id="alertText"></p>
+    <button id="goBtn" type="button">নামাজে যাচ্ছি</button>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="loc-card frosted">
+    <button class="loc-btn" id="mainRefreshLocBtn" type="button" aria-label="নতুন করে লোকেশন নিন">
+      <span>🎯</span> লোকেশন
+    </button>
+    <p class="loc-text" id="loc">লোকেশন খোঁজা হচ্ছে…</p>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card frosted">
+    <div class="modal-head">
+      <h2 class="modal-title" id="modalTitle">সেটিংস</h2>
+      <button class="close-btn" id="closeSettingsBtn" type="button" aria-label="বন্ধ করুন">✕</button>
+    </div>
+
+    <button class="action-btn" id="armBtn" type="button">অ্যালার্ম চালু করুন</button>
+
+    <div class="adj-grid">
+      <div class="adj-row">
+        <span>সময় মেলান (সব ওয়াক্ত)</span>
+        <div>
+          <button id="minus" type="button" aria-label="এক মিনিট কমান">−</button>
+          <output id="off">০ মিনিট</output>
+          <button id="plus" type="button" aria-label="এক মিনিট বাড়ান">+</button>
+        </div>
+      </div>
+      <div class="adj-row">
+        <span>হিজরি তারিখ মেলান</span>
+        <div>
+          <button id="hminus" type="button" aria-label="এক দিন কমান">−</button>
+          <output id="hoff">০ দিন</output>
+          <button id="hplus" type="button" aria-label="এক দিন বাড়ান">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <label class="field-label" for="asrSelect">আসর ওয়াক্তের হিসাব (ছায়া)</label>
+      <select class="method-sel" id="asrSelect">
+        <option value="1" selected>শাফিয়ী / মাজহাবী ১ গুণ (ছায়া ১ গুণ — ডিফল্ট)</option>
+        <option value="2">হানাফী (ছায়া ২ গুণ)</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="field-label" for="methodSelect">গণনা পদ্ধতি</label>
+      <select class="method-sel" id="methodSelect">
+        <option value="MWL">মুসলিম ওয়ার্ল্ড লীগ (ডিফল্ট)</option>
+        <option value="MAKKAH">উম্মুল কুরা, মক্কা (সৌদি আরব)</option>
+        <option value="ISNA">ইসলামিক সোসাইটি অব নর্থ আমেরিকা (ISNA)</option>
+        <option value="EGYPT">মিশরীয় সাধারণ জরিপ কর্তৃপক্ষ</option>
+        <option value="KARACHI">ইসলামিক ইউনিভার্সিটি অব সায়েন্সেস, করাচি</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-meta">
+        <div class="toggle-title">অটো লোকেশন আপডেট</div>
+        <div class="toggle-desc">পেজ খোলা থাকলে ৩০ মিনিট পরপর GPS চেক, ৫ কিমি+ সরলে সালাত টাইম আপডেট</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoLocToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-meta">
+        <div class="toggle-title">লোকেশন অনুযায়ী গণনা পদ্ধতি</div>
+        <div class="toggle-desc">দেশ অনুযায়ী স্বয়ংক্রিয় (সৌদি→উম্মুল কুরা, উ.আমেরিকা→ISNA; বাংলাদেশ→মুসলিম ওয়ার্ল্ড লীগ)</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoMethodToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-meta">
+        <div class="toggle-title">এলাকার বিস্তারিত নাম</div>
+        <div class="toggle-desc">আপনার নির্দিষ্ট এলাকা দেখাবে (যেমন: গ্রাম/এলাকা, উপজেলা, জেলা/বিভাগ)</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="detailAddrToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <button class="secondary-btn" id="refreshLocBtn" type="button">এখনই লোকেশন আপডেট করুন</button>
+    <p class="note" id="methodInfo">গণনা পদ্ধতি: মুসলিম ওয়ার্ল্ড লীগ (ডিফল্ট)</p>
+    <p class="note">অ্যালার্ম বাজার জন্য এই পেজ খোলা থাকতে হবে। চালু করার পর স্ক্রিন জেগে থাকবে।</p>
+  </div>
+</div>
+
+<script>
+// @ts-nocheck
+(function paintBackdrop() {
+  const c = document.getElementById('bgCanvas');
+  if (!(c instanceof HTMLCanvasElement)) return;
+  const ctx = c.getContext('2d');
+  if (!ctx) return;
+  const w = c.width = 450, h = c.height = 900;
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+  sky.addColorStop(0, '#071d18');
+  sky.addColorStop(0.55, '#0e332a');
+  sky.addColorStop(1, '#18473a');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  [[80, 140, 110, 24], [310, 190, 130, 28], [190, 95, 95, 20]].forEach(([x, y, rw, rh]) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rw * 0.5, rh * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  function drawMinaret(mx, topY, baseY, scale) {
+    const s = scale;
+    ctx.save();
+    ctx.fillStyle = '#13382e';
+    ctx.fillRect(mx - 11 * s, topY + 140 * s, 22 * s, baseY - (topY + 140 * s));
+    ctx.fillStyle = '#194539';
+    ctx.fillRect(mx - 17 * s, topY + 132 * s, 34 * s, 9 * s);
+    ctx.fillRect(mx - 15 * s, topY + 84 * s, 30 * s, 48 * s);
+    ctx.fillRect(mx - 19 * s, topY + 76 * s, 38 * s, 8 * s);
+    ctx.fillStyle = '#1d4f41';
+    ctx.beginPath();
+    ctx.moveTo(mx - 11 * s, topY + 76 * s);
+    ctx.quadraticCurveTo(mx - 16 * s, topY + 42 * s, mx, topY + 24 * s);
+    ctx.quadraticCurveTo(mx + 16 * s, topY + 42 * s, mx + 11 * s, topY + 76 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(mx - 2 * s, topY - 8 * s, 4 * s, 34 * s);
+    ctx.beginPath();
+    ctx.arc(mx, topY - 12 * s, 5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  drawMinaret(95, 135, 680, 1.05);
+  drawMinaret(355, 110, 680, 1.12);
+  ctx.fillStyle = '#0d2922';
+  ctx.fillRect(0, 645, w, h - 645);
+  ctx.fillStyle = '#124735';
+  ctx.fillRect(10, 610, w - 20, 42);
+  const domeGrad = ctx.createLinearGradient(0, 320, 0, 625);
+  domeGrad.addColorStop(0, '#1b664b');
+  domeGrad.addColorStop(0.5, '#124a36');
+  domeGrad.addColorStop(1, '#092b1f');
+  ctx.fillStyle = domeGrad;
+  ctx.beginPath();
+  ctx.moveTo(25, 625);
+  ctx.bezierCurveTo(20, 430, 120, 335, 225, 325);
+  ctx.bezierCurveTo(330, 335, 430, 430, 425, 625);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1.5;
+  for (let i = -4; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(225 + i * 12, 332);
+    ctx.quadraticCurveTo(225 + i * 48, 470, 225 + i * 46, 622);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#d4af37';
+  ctx.fillRect(222, 286, 6, 42);
+  ctx.beginPath();
+  ctx.arc(225, 282, 7, 0, Math.PI * 2);
+  ctx.fill();
+})();
+
+const R = Math.PI / 180;
+const MIN = 60000;
+const NAMES = { fajr: 'ফজর', dhuhr: 'যোহর', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা' };
+const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const nm = (id, t) => id === 'dhuhr' && new Date(+t).getDay() === 5 ? "জুমু'য়া" : NAMES[id];
+const $ = id => document.getElementById(id);
+const bn = (n, w = 2) => Number(n).toLocaleString('bn-BD', { minimumIntegerDigits: w, useGrouping: false });
+const fmt = d => new Intl.DateTimeFormat('bn-BD', { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+
+const METHODS = {
+  MWL: { label: 'মুসলিম ওয়ার্ল্ড লীগ (ডিফল্ট)', fajr: 18, isha: 17, maghribMin: 0, ishaMin: 0 },
+  MAKKAH: { label: 'উম্মুল কুরা, মক্কা', fajr: 18.5, isha: 0, maghribMin: 0, ishaMin: 90 },
+  ISNA: { label: 'ইসলামিক সোসাইটি অব নর্থ আমেরিকা (ISNA)', fajr: 15, isha: 15, maghribMin: 0, ishaMin: 0 },
+  EGYPT: { label: 'মিশরীয় সাধারণ জরিপ কর্তৃপক্ষ', fajr: 19.5, isha: 17.5, maghribMin: 0, ishaMin: 0 },
+  KARACHI: { label: 'করাচি পদ্ধতি', fajr: 18, isha: 18, maghribMin: 0, ishaMin: 0 }
+};
+
+let lastCalcPos = { lat: 23.8103, lng: 90.4125 };
+let lastGeoData = null;
+let offset = 0, hoff = 0, armed = false, ac = null, wake = null;
+let methodKey = 'MWL', asrFactor = 1, autoLoc = true, autoMethod = true, detailAddr = true;
+
+const HM = ['মুহাররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জমাদিউল আউয়াল', 'জমাদিউল সানি', 'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ'];
+
+function hijri(d, off) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + off);
+  const F = Math.floor;
+  let l = F(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5) + 2440588 - 1948440 + 10632;
+  const n = F((l - 1) / 10631);
+  l = l - 10631 * n + 354;
+  const j = F((10985 - l) / 5316) * F(50 * l / 17719) + F(l / 5670) * F(43 * l / 15238);
+  l = l - F((30 - j) / 15) * F(17719 * j / 50) - F(j / 16) * F(15238 * j / 43) + 29;
+  const m = F(24 * l / 709);
+  return bn(l - F(709 * m / 24), 1) + ' ' + HM[m - 1] + ' ' + bn(30 * n + j - 30, 1) + ' হিজরি';
+}
+
+const pre = {}, last = {}, ack = {};
+let cache = {};
+
+try {
+  hoff = +localStorage.getItem('nt-hoff') || 0;
+  offset = +localStorage.getItem('nt-off') || 0;
+  Object.assign(ack, JSON.parse(localStorage.getItem('nt-ack') || '{}'));
+  methodKey = localStorage.getItem('nt-method') || 'MWL';
+  if (!METHODS[methodKey]) methodKey = 'MWL';
+  const savedAsr = +localStorage.getItem('nt-asr');
+  if (savedAsr === 1 || savedAsr === 2) asrFactor = savedAsr;
+  if (localStorage.getItem('nt-autoloc') !== null) autoLoc = localStorage.getItem('nt-autoloc') === '1';
+  if (localStorage.getItem('nt-automethod') !== null) autoMethod = localStorage.getItem('nt-automethod') === '1';
+  if (localStorage.getItem('nt-detailaddr') !== null) detailAddr = localStorage.getItem('nt-detailaddr') === '1';
+} catch (_e) {}
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const dLat = (lat2 - lat1) * R, dLon = (lon2 - lon1) * R;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * R) * Math.cos(lat2 * R) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function calc(date) {
+  const tz = -date.getTimezoneOffset() / 60;
+  const lat = lastCalcPos.lat;
+  const lng = lastCalcPos.lng;
+  const m = METHODS[methodKey] || METHODS.MWL;
+  const jd = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12) / 864e5 + 2440587.5;
+  const D = jd - 2451545;
+  const g = ((357.529 + 0.98560028 * D) % 360) * R;
+  const q = (280.459 + 0.98564736 * D) % 360;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R;
+  const e = (23.439 - 3.6e-7 * D) * R;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const ra = (Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / R / 15 + 24) % 24;
+  let eqt = q / 15 - ra;
+  if (eqt > 12) eqt -= 24;
+  if (eqt < -12) eqt += 24;
+  const noon = 12 + tz - lng / 15 - eqt;
+
+  const T = altDeg => {
+      $('nextName').textContent = nm(next.id, next.t);
+    $('count').textContent = bn(Math.floor(s / 3600)) + ':' + bn(Math.floor(s % 3600 / 60)) + ':' + bn(s % 60);
+  }
+  const board = $('board');
+  if (board) {
+    document.querySelectorAll('.slot[data-id]').forEach(r => r.classList.toggle('cur', !!cur && r.dataset.id === cur.id));
+  }
+  const a = $('alert');
+  if (a) {
+    if (pending && armed) {
+      a.classList.add('show');
+      a.dataset.k = pending.k;
+      $('alertText').textContent = nm(pending.id, pending.t) + ' ওয়াক্ত চলছে';
+    } else {
+      a.classList.remove('show');
+    }
+  }
+}
+
+function formatAddress(data) {
+  if (!data) return `${lastCalcPos.lat.toFixed(4)}, ${lastCalcPos.lng.toFixed(4)}`;
+  const a = data.address || {};
+  if (detailAddr) {
+    const parts = [
+      a.village || a.hamlet || a.neighbourhood || a.suburb,
+      a.county || a.municipality || a.city_district || a.town || a.city,
+      a.state_district,
+      a.state
+    ].filter(Boolean);
+    const unique = [...new Set(parts)];
+    return unique.length ? unique.join(', ') : (data.display_name || 'বর্তমান স্থান');
+  }
+  const brief = [
+    a.town || a.city || a.county || a.state_district || a.state || a.village || 'বর্তমান স্থান'
+  ].filter(Boolean);
+  return brief[0];
+}
+
+function updateMethodFromCountry(cc) {
+  if (!autoMethod || !cc) return;
+  const code = String(cc).toUpperCase();
+  let nextM = 'MWL';
+  if (code === 'SA') nextM = 'MAKKAH';
+  else if (code === 'US' || code === 'CA') nextM = 'ISNA';
+  else if (code === 'EG') nextM = 'EGYPT';
+  else if (code === 'PK') nextM = 'KARACHI';
+  if (nextM !== methodKey) {
+    methodKey = nextM;
+    try { localStorage.setItem('nt-method', methodKey); } catch (_e) {}
+    if ($('methodSelect')) $('methodSelect').value = methodKey;
+  }
+}
+
+function renderLocationAndMethod() {
+  const mLabel = (METHODS[methodKey] || METHODS.MWL).label;
+  if ($('methodInfo')) $('methodInfo').textContent = 'গণনা পদ্ধতি: ' + mLabel + (autoMethod ? ' (স্বয়ংক্রিয়)' : ' (ম্যানুয়াল)');
+  if (lastGeoData && $('loc')) {
+    $('loc').textContent = `অবস্থান: ${formatAddress(lastGeoData)}`;
+  }
+}
+
+function draw() {
+  const p = P(0), rows = [
+    ['fajr', 'ফজর', p.fajr],
+    ['sun', 'সূর্যোদয়', p.sunrise],
+    ['dhuhr', nm('dhuhr', p.dhuhr), p.dhuhr],
+    ['asr', 'আসর', p.asr],
+    ['maghrib', 'মাগরিব', p.maghrib],
+    ['isha', 'এশা', p.isha]
+  ];
+  const board = $('board');
+  if (board) {
+    board.innerHTML = rows.map(([id, n, t]) =>
+      `<div class="slot${id === 'sun' ? ' sun' : ''}"${id === 'sun' ? '' : ` data-id="${id}"`}>` +
+        `<span class="pill-name frosted">${n}</span>` +
+        `<span class="arrow" aria-hidden="true">→</span>` +
+        `<span class="pill-time frosted">${fmt(t)}</span>` +
+      `</div>`
+    ).join('');
+  }
+  const now = new Date();
+  const h = hijri(now, hoff);
+  const gStr = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+  const dates = $('dates');
+  if (dates) {
+    dates.innerHTML =
+      (h ? `<div class="hijri-pill frosted">${h}</div>` : '') +
+      `<div class="greg-pill frosted">${gStr}</div>`;
+  }
+  if ($('hoff')) $('hoff').textContent = (hoff > 0 ? '+' : hoff < 0 ? '−' : '') + bn(Math.abs(hoff), 1) + ' দিন';
+  if ($('off')) $('off').textContent = bn(offset, 1) + ' মিনিট';
+  renderLocationAndMethod();
+  tick();
+}
+
+function fetchReverseGeocode(lat, lng) {
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=bn`)
+    .then(res => res.json())
+    .then(data => {
+      lastGeoData = data;
+      updateMethodFromCountry(data.address?.country_code);
+      draw();
+    })
+    .catch(() => {
+      if ($('loc')) $('loc').textContent = `অবস্থান: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      draw();
+    });
+}
+
+function checkLocation(force = false) {
+  if (!navigator.geolocation) {
+    if ($('loc')) $('loc').textContent = 'এই ডিভাইসে লোকেশন সাপোর্ট নেই, ঢাকার সময় দেখানো হচ্ছে।';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    r => {
+      const newLat = r.coords.latitude, newLng = r.coords.longitude;
+      const movedKm = distanceKm(lastCalcPos.lat, lastCalcPos.lng, newLat, newLng);
+      if (force || movedKm >= 5 || !lastGeoData) {
+        lastCalcPos = { lat: newLat, lng: newLng };
+        cache = {};
+        fetchReverseGeocode(newLat, newLng);
+        draw();
+      }
+    },
+    () => {
+      if ($('loc')) $('loc').textContent = 'লোকেশন পাওয়া যায়নি, ঢাকার সময় দেখানো হচ্ছে। ব্রাউজারে লোকেশন অনুমতি দিন।';
+      draw();
+    },
+    { maximumAge: force ? 0 : 36e5, timeout: 15000, enableHighAccuracy: force }
+  );
+}
+
+const settingsModal = $('settingsModal');
+if (settingsModal) {
+  $('openSettingsBtn').onclick = () => settingsModal.classList.add('open');
+  $('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
+  settingsModal.onclick = e => { if (e.target === settingsModal) settingsModal.classList.remove('open'); };
+}
+
+const armBtn = $('armBtn');
+if (armBtn) {
+  armBtn.onclick = async () => {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); } catch (_e) {}
+    try { await Notification.requestPermission(); } catch (_e) {}
+    try { wake = await navigator.wakeLock.request('screen'); } catch (_e) {}
+    armed = true;
+    beep();
+    armBtn.textContent = 'অ্যালার্ম চালু আছে';
+  };
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (armed && document.visibilityState === 'visible') {
+    try { wake = await navigator.wakeLock.request('screen'); } catch (_e) {}
+  }
+});
+
+const goBtn = $('goBtn');
+if (goBtn) {
+  goBtn.onclick = () => {
+    ack[$('alert').dataset.k] = 1;
+    try { localStorage.setItem('nt-ack', JSON.stringify(ack)); } catch (_e) {}
+    tick();
+  };
+}
+
+function setOff(v) {
+  offset = Math.max(-30, Math.min(30, v));
+  cache = {};
+  try { localStorage.setItem('nt-off', offset); } catch (_e) {}
+  draw();
+}
+if ($('plus')) $('plus').onclick = () => setOff(offset + 1);
+if ($('minus')) $('minus').onclick = () => setOff(offset - 1);
+
+function setH(v) {
+  hoff = Math.max(-2, Math.min(2, v));
+  try { localStorage.setItem('nt-hoff', hoff); } catch (_e) {}
+  draw();
+}
+if ($('hplus')) $('hplus').onclick = () => setH(hoff + 1);
+if ($('hminus')) $('hminus').onclick = () => setH(hoff - 1);
+
+const mainRefreshLocBtn = $('mainRefreshLocBtn');
+if (mainRefreshLocBtn) {
+  mainRefreshLocBtn.onclick = () => {
+    if ($('loc')) $('loc').textContent = 'লোকেশন নেওয়া হচ্ছে…';
+    checkLocation(true);
+  };
+}
+
+if ($('asrSelect')) {
+  $('asrSelect').value = String(asrFactor);
+  $('asrSelect').onchange = e => {
+    asrFactor = +e.target.value || 1;
+    cache = {};
+    try { localStorage.setItem('nt-asr', String(asrFactor)); } catch (_err) {}
+    draw();
+  };
+}
+
+if ($('methodSelect')) $('methodSelect').value = methodKey;
+if ($('autoLocToggle')) $('autoLocToggle').checked = autoLoc;
+if ($('autoMethodToggle')) $('autoMethodToggle').checked = autoMethod;
+if ($('detailAddrToggle')) $('detailAddrToggle').checked = detailAddr;
+
+if ($('methodSelect')) {
+  $('methodSelect').onchange = e => {
+    methodKey = e.target.value;
+    autoMethod = false;
+    cache = {};
+    if ($('autoMethodToggle')) $('autoMethodToggle').checked = false;
+    try {
+      localStorage.setItem('nt-method', methodKey);
+      localStorage.setItem('nt-automethod', '0');
+    } catch (_err) {}
+    draw();
+  };
+}
+
+if ($('autoLocToggle')) {
+  $('autoLocToggle').onchange = e => {
+    autoLoc = e.target.checked;
+    try { localStorage.setItem('nt-autoloc', autoLoc ? '1' : '0'); } catch (_err) {}
+    if (autoLoc) checkLocation(true);
+  };
+}
+
+if ($('autoMethodToggle')) {
+  $('autoMethodToggle').onchange = e => {
+    autoMethod = e.target.checked;
+    cache = {};
+    try { localStorage.setItem('nt-automethod', autoMethod ? '1' : '0'); } catch (_err) {}
+    if (autoMethod && lastGeoData?.address?.country_code) {
+      updateMethodFromCountry(lastGeoData.address.country_code);
+    }
+    draw();
+  };
+}
+
+if ($('detailAddrToggle')) {
+  $('detailAddrToggle').onchange = e => {
+    detailAddr = e.target.checked;
+    try { localStorage.setItem('nt-detailaddr', detailAddr ? '1' : '0'); } catch (_err) {}
+    renderLocationAndMethod();
+  };
+}
+
+if ($('refreshLocBtn')) {
+  $('refreshLocBtn').onclick = () => {
+    checkLocation(true);
+    if (settingsModal) settingsModal.classList.remove('open');
+  };
+}
+
+checkLocation(true);
+setInterval(() => { if (autoLoc) checkLocation(false); }, 30 * MIN);
+draw();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
+
+function setH(v) {
+  hoff = Math.max(-2, Math.min(2, v));
+  try { localStorage.setItem('nt-hoff', hoff); } catch (_e) {}
+  draw();
+}
+if ($('hplus')) $('hplus').onclick = () => setH(hoff + 1);
+if ($('hminus')) $('hminus').onclick = () => setH(hoff - 1);
+
+const mainRefreshLocBtn = $('mainRefreshLocBtn');
+if (mainRefreshLocBtn) {
+  mainRefreshLocBtn.onclick = () => {
+    if ($('loc')) $('loc').textContent = 'লোকেশন নেওয়া হচ্ছে…';
+    checkLocation(true);
+  };
+}
+
+if ($('asrSelect')) {
+  $('asrSelect').value = String(asrFactor);
+  $('asrSelect').onchange = e => {
+    asrFactor = +e.target.value || 1;
+    cache = {};
+    try { localStorage.setItem('nt-asr', String(asrFactor)); } catch (_err) {}
+    draw();
+  };
+}
+
+if ($('methodSelect')) $('methodSelect').value = methodKey;
+if ($('autoLocToggle')) $('autoLocToggle').checked = autoLoc;
+if ($('autoMethodToggle')) $('autoMethodToggle').checked = autoMethod;
+if ($('detailAddrToggle')) $('detailAddrToggle').checked = detailAddr;
+
+if ($('methodSelect')) {
+  $('methodSelect').onchange = e => {
+    methodKey = e.target.value;
+    autoMethod = false;
+    cache = {};
+    if ($('autoMethodToggle')) $('autoMethodToggle').checked = false;
+    try {
+      localStorage.setItem('nt-method', methodKey);
+      localStorage.setItem('nt-automethod', '0');
+    } catch (_err) {}
+    draw();
+  };
+}
+
+if ($('autoLocToggle')) {
+  $('autoLocToggle').onchange = e => {
+    autoLoc = e.target.checked;
+    try { localStorage.setItem('nt-autoloc', autoLoc ? '1' : '0'); } catch (_err) {}
+    if (autoLoc) checkLocation(true);
+  };
+}
+
+if ($('autoMethodToggle')) {
+  $('autoMethodToggle').onchange = e => {
+    autoMethod = e.target.checked;
+    cache = {};
+    try { localStorage.setItem('nt-automethod', autoMethod ? '1' : '0'); } catch (_err) {}
+    if (autoMethod && lastGeoData?.address?.country_code) {
+      updateMethodFromCountry(lastGeoData.address.country_code);
+    }
+    draw();
+  };
+}
+
+if ($('detailAddrToggle')) {
+  $('detailAddrToggle').onchange = e => {
+    detailAddr = e.target.checked;
+    try { localStorage.setItem('nt-detailaddr', detailAddr ? '1' : '0'); } catch (_err) {}
+    renderLocationAndMethod();
+  };
+}
+
+if ($('refreshLocBtn')) {
+  $('refreshLocBtn').onclick = () => {
+    checkLocation(true);
+    if (settingsModal) settingsModal.classList.remove('open');
+  };
+}
+
+checkLocation(true);
+setInterval(() => { if (autoLoc) checkLocation(false); }, 30 * MIN);
+draw();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
