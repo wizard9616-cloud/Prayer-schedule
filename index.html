@@ -536,8 +536,7 @@ button.secondary-btn {
   ctx.arc(225, 282, 7, 0, Math.PI * 2);
   ctx.fill();
 })();
-
-const R = Math.PI / 180;
+  const R = Math.PI / 180;
 const MIN = 60000;
 const NAMES = { fajr: 'ফজর', dhuhr: 'যোহর', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা' };
 const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -614,7 +613,95 @@ function calc(date) {
   const noon = 12 + tz - lng / 15 - eqt;
 
   const T = altDeg => {
-      $('nextName').textContent = nm(next.id, next.t);
+    const c = (-Math.sin(altDeg * R) - Math.sin(dec) * Math.sin(lat * R)) / (Math.cos(dec) * Math.cos(lat * R));
+    return Math.acos(Math.max(-1, Math.min(1, c))) / R / 15;
+  };
+
+  const phi = lat * R;
+  const s = asrFactor + Math.tan(Math.abs(phi - dec));
+  const sinAsr = 1 / Math.sqrt(1 + s * s);
+  const cAsr = (sinAsr - Math.sin(dec) * Math.sin(phi)) / (Math.cos(dec) * Math.cos(phi));
+  const asrHourAngle = Math.acos(Math.max(-1, Math.min(1, cAsr))) / R / 15;
+
+  const base = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const at = h => new Date(base + h * 36e5 + offset * MIN);
+  const maghribH = noon + T(.833) + (m.maghribMin || 0) / 60;
+  const ishaH = m.ishaMin > 0 ? (maghribH + m.ishaMin / 60) : (noon + T(m.isha || 17));
+
+  return {
+    fajr: at(noon - T(m.fajr || 18)),
+    sunrise: at(noon - T(.833)),
+    dhuhr: at(noon),
+    asr: at(noon + asrHourAngle),
+    maghrib: at(maghribH),
+    isha: at(ishaH)
+  };
+}
+
+function P(shift) {
+  const d = new Date();
+  d.setDate(d.getDate() + shift);
+  const key = d.toDateString() + lastCalcPos.lat + lastCalcPos.lng + offset + methodKey + asrFactor;
+  return cache[key] || (cache[key] = Object.assign(calc(d), { day: d.toDateString() }));
+}
+
+function entries() {
+  const out = [];
+  for (let s = -1; s <= 1; s++) {
+    const p = P(s), n = P(s + 1);
+    const end = { fajr: p.sunrise, dhuhr: p.asr, asr: p.maghrib, maghrib: p.isha, isha: n.fajr };
+    ORDER.forEach(k => out.push({ k: p.day + k, id: k, t: p[k], end: end[k], today: s === 0 }));
+  }
+  return out;
+}
+
+function beep() {
+  if (!ac) return;
+  [0, .35, .7].forEach((o, i) => {
+    const s = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + o;
+    s.frequency.value = i === 2 ? 880 : 660;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.4, t + .03);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+    s.connect(g);
+    g.connect(ac.destination);
+    s.start(t);
+    s.stop(t + .32);
+  });
+}
+
+function ring(msg) {
+  beep();
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (_e) {}
+  try { if (Notification.permission === 'granted') new Notification('নামাজের সময়', { body: msg }); } catch (_e) {}
+}
+
+function tick() {
+  const now = Date.now(), list = entries();
+  let cur = null, pending = null;
+  for (const x of list) {
+    const t = +x.t, end = +x.end;
+    if (t <= now && now < end) cur = x;
+    if (armed) {
+      if (now >= t - 5 * MIN && now < t && !pre[x.k]) {
+        pre[x.k] = 1;
+        ring('৫ মিনিট পর ' + nm(x.id, x.t) + ' শুরু');
+      }
+      if (now >= t + 5 * MIN && now < end && !ack[x.k]) {
+        pending = x;
+        if (now - (last[x.k] || 0) >= 3 * MIN) {
+          last[x.k] = now;
+          ring(nm(x.id, x.t) + ' ওয়াক্ত চলছে। নামাজে যাচ্ছি বাটনে চাপুন।');
+        }
+      }
+    } else if (now >= t + 5 * MIN && now < end && !ack[x.k]) {
+      pending = x;
+    }
+  }
+  const next = list.find(x => +x.t > now);
+  if (next) {
+    const s = Math.max(0, Math.floor((+next.t - now) / 1000));
+    $('nextName').textContent = nm(next.id, next.t);
     $('count').textContent = bn(Math.floor(s / 3600)) + ':' + bn(Math.floor(s % 3600 / 60)) + ':' + bn(s % 60);
   }
   const board = $('board');
@@ -707,9 +794,8 @@ function draw() {
   if ($('off')) $('off').textContent = bn(offset, 1) + ' মিনিট';
   renderLocationAndMethod();
   tick();
-}
-
-function fetchReverseGeocode(lat, lng) {
+                 }
+  function fetchReverseGeocode(lat, lng) {
   fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=bn`)
     .then(res => res.json())
     .then(data => {
@@ -789,94 +875,6 @@ function setOff(v) {
 }
 if ($('plus')) $('plus').onclick = () => setOff(offset + 1);
 if ($('minus')) $('minus').onclick = () => setOff(offset - 1);
-
-function setH(v) {
-  hoff = Math.max(-2, Math.min(2, v));
-  try { localStorage.setItem('nt-hoff', hoff); } catch (_e) {}
-  draw();
-}
-if ($('hplus')) $('hplus').onclick = () => setH(hoff + 1);
-if ($('hminus')) $('hminus').onclick = () => setH(hoff - 1);
-
-const mainRefreshLocBtn = $('mainRefreshLocBtn');
-if (mainRefreshLocBtn) {
-  mainRefreshLocBtn.onclick = () => {
-    if ($('loc')) $('loc').textContent = 'লোকেশন নেওয়া হচ্ছে…';
-    checkLocation(true);
-  };
-}
-
-if ($('asrSelect')) {
-  $('asrSelect').value = String(asrFactor);
-  $('asrSelect').onchange = e => {
-    asrFactor = +e.target.value || 1;
-    cache = {};
-    try { localStorage.setItem('nt-asr', String(asrFactor)); } catch (_err) {}
-    draw();
-  };
-}
-
-if ($('methodSelect')) $('methodSelect').value = methodKey;
-if ($('autoLocToggle')) $('autoLocToggle').checked = autoLoc;
-if ($('autoMethodToggle')) $('autoMethodToggle').checked = autoMethod;
-if ($('detailAddrToggle')) $('detailAddrToggle').checked = detailAddr;
-
-if ($('methodSelect')) {
-  $('methodSelect').onchange = e => {
-    methodKey = e.target.value;
-    autoMethod = false;
-    cache = {};
-    if ($('autoMethodToggle')) $('autoMethodToggle').checked = false;
-    try {
-      localStorage.setItem('nt-method', methodKey);
-      localStorage.setItem('nt-automethod', '0');
-    } catch (_err) {}
-    draw();
-  };
-}
-
-if ($('autoLocToggle')) {
-  $('autoLocToggle').onchange = e => {
-    autoLoc = e.target.checked;
-    try { localStorage.setItem('nt-autoloc', autoLoc ? '1' : '0'); } catch (_err) {}
-    if (autoLoc) checkLocation(true);
-  };
-}
-
-if ($('autoMethodToggle')) {
-  $('autoMethodToggle').onchange = e => {
-    autoMethod = e.target.checked;
-    cache = {};
-    try { localStorage.setItem('nt-automethod', autoMethod ? '1' : '0'); } catch (_err) {}
-    if (autoMethod && lastGeoData?.address?.country_code) {
-      updateMethodFromCountry(lastGeoData.address.country_code);
-    }
-    draw();
-  };
-}
-
-if ($('detailAddrToggle')) {
-  $('detailAddrToggle').onchange = e => {
-    detailAddr = e.target.checked;
-    try { localStorage.setItem('nt-detailaddr', detailAddr ? '1' : '0'); } catch (_err) {}
-    renderLocationAndMethod();
-  };
-}
-
-if ($('refreshLocBtn')) {
-  $('refreshLocBtn').onclick = () => {
-    checkLocation(true);
-    if (settingsModal) settingsModal.classList.remove('open');
-  };
-}
-
-checkLocation(true);
-setInterval(() => { if (autoLoc) checkLocation(false); }, 30 * MIN);
-draw();
-setInterval(tick, 1000);
-</script>
-</body>
-</html>
 
 function setH(v) {
   hoff = Math.max(-2, Math.min(2, v));
